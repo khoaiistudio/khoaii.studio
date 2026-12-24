@@ -1,0 +1,154 @@
+---
+/**
+ * Interactive 3D keychain bag for the hero (model: src/lib/keychain-bag.js).
+ * A still picture of the same model shows first, so the page is fast; the 3D version fades in once
+ * it is ready. Without JavaScript or WebGL the picture simply stays.
+ * Texts: site.hero.model in src/site.config.ts.
+ */
+import { Image } from 'astro:assets';
+import poster from '@/assets/hero/keychain-bag.webp';
+import { site } from '@/site.config';
+
+const { alt, hint, dolls, all } = site.hero.model;
+const views = [...dolls.map((label, i) => ({ label, i })), { label: all, i: -1 }];
+---
+
+<div class="bag" data-bag>
+  <div class="bag__stage">
+    <Image
+      class="bag__poster"
+      src={poster}
+      alt={alt}
+      widths={[500, 1000]}
+      sizes="(min-width: 900px) 500px, 72vw"
+      loading="eager"
+      fetchpriority="high"
+      data-bag-poster
+    />
+    <canvas class="bag__canvas" role="img" aria-label={`${alt}. ${hint}`} data-bag-canvas></canvas>
+  </div>
+  <div class="bag__views" data-bag-views>
+    {views.map(({ label, i }) => (
+      <button class="chip" type="button" data-view={i} aria-pressed={i < 0 ? 'true' : 'false'}>
+        {label}
+      </button>
+    ))}
+  </div>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-bag]');
+
+  if (root) {
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-bag-canvas]')!;
+    const poster = root.querySelector<HTMLImageElement>('[data-bag-poster]')!;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-view]')];
+
+    const start = async () => {
+      try {
+        const { createKeychainBag } = await import('@/lib/keychain-bag.js');
+        const model = await createKeychainBag(canvas, (index) => {
+          for (const b of buttons)
+            b.setAttribute('aria-pressed', String(+b.dataset.view! === index));
+        });
+        for (const b of buttons) b.addEventListener('click', () => model.pick(+b.dataset.view!));
+        canvas.tabIndex = 0;
+        poster.alt = ''; // the canvas carries the description now
+        root.dataset.ready = '';
+      } catch (error) {
+        console.warn('3D bag unavailable, keeping the picture.', error);
+      }
+    };
+
+    // wait until the page itself has loaded and the bag is on screen
+    const watch = () =>
+      new IntersectionObserver(([entry], observer) => {
+        if (!entry?.isIntersecting) return;
+        observer.disconnect();
+        void start();
+      }).observe(root);
+    if (document.readyState === 'complete') watch();
+    else addEventListener('load', watch, { once: true });
+  }
+</script>
+
+<style>
+  .bag {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: center;
+  }
+  .bag__stage {
+    position: relative;
+    width: min(72%, 440px);
+    aspect-ratio: 7 / 8;
+  }
+  .bag__poster,
+  .bag__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transition: opacity 400ms var(--ease);
+    /* the bag stands right on the page: soft edges, so the close-up has no visible box */
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 9%, #000 91%, transparent),
+      linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 9%, #000 91%, transparent),
+      linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+    mask-composite: intersect;
+  }
+  .bag__canvas {
+    opacity: 0;
+    pointer-events: none;
+    cursor: grab;
+    touch-action: pan-y; /* sideways turns the bag, up/down still scrolls the page */
+  }
+  .bag__canvas:active {
+    cursor: grabbing;
+  }
+  .bag__canvas:focus-visible {
+    outline: none; /* the mask would fade it: the stage shows it instead */
+  }
+  .bag__stage:has(.bag__canvas:focus-visible) {
+    outline: 3px solid var(--color-focus);
+    border-radius: var(--radius-lg);
+  }
+  [data-ready] .bag__canvas {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  [data-ready] .bag__poster {
+    opacity: 0;
+  }
+
+  .bag__views {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    /* keeps its space while loading, so nothing jumps */
+    visibility: hidden;
+  }
+  [data-ready] .bag__views {
+    visibility: visible;
+  }
+
+  @media (min-width: 900px) {
+    .bag {
+      justify-self: end;
+      width: min(100%, 500px);
+    }
+    .bag__stage {
+      width: 100%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bag__poster,
+    .bag__canvas {
+      transition: none;
+    }
+  }
+</style>

@@ -20,6 +20,14 @@ export const site = {
     intro:
       'Mỗi bé mèo đều được mình làm thủ công và hoàn thiện tỉ mỉ qua từng công đoạn. Người bạn nhỏ để mang theo bên mình và làm quà tặng cho những người thương yêu 💚\nBạn cũng có thể đặt làm một người bạn nhỏ theo ý thích, hoặc từ chính hình ảnh bé thú cưng thân yêu của mình, nhắn tin trực tiếp IG giúp Khoai ha! ^^',
     cta: 'Khám phá thế giới nhỏ',
+    /** The 3D bag next to the text (src/components/KeychainBag.astro). */
+    model: {
+      alt: 'Ba bé móc khóa thú bông handmade treo trên chiếc túi nhung xanh',
+      hint: 'Kéo để xoay, chạm vào một bé để xem gần',
+      /** Button names, in the order the dolls hang: orange cat, tiger, calico. */
+      dolls: ['Mèo cam', 'Hổ', 'Mèo tam thể'],
+      all: 'Cả túi',
+    },
   },
 
   /** "Liên hệ" button in the product popup. */

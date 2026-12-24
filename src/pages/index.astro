@@ -11,14 +11,12 @@ import { getProducts } from '@/lib/products';
 
 const products = await getProducts();
 
-// Hero photos: featured products first, then the rest (until a dedicated hero photo exists).
-const heroPicks = [...products.filter((p) => p.featured), ...products.filter((p) => !p.featured)];
-const heroMain = heroPicks[0];
-const heroAccent = heroPicks[1];
+// Photo for link previews: the first featured product, else the first product.
+const coverProduct = products.find((p) => p.featured) ?? products[0];
 
 // Link-preview image for Zalo / Facebook (1200 px wide JPEG is the safest format).
-const ogImage = heroMain
-  ? (await getImage({ src: heroMain.images[0]!, width: 1200, format: 'jpg' })).src
+const ogImage = coverProduct
+  ? (await getImage({ src: coverProduct.images[0]!, width: 1200, format: 'jpg' })).src
   : undefined;
 
 // Gallery data for the product modal (Epic 5) — also validates every photo at build time.
@@ -29,14 +27,7 @@ const productJson = JSON.stringify(await toClientProducts(products)).replace(/</
 <BaseLayout ogImage={ogImage}>
   <Header />
   <main id="main">
-    {heroMain && (
-      <Hero
-        image={heroMain.images[0]!}
-        imageAlt={heroMain.name}
-        accentImage={heroAccent?.images[0]}
-        accentAlt={heroAccent?.name}
-      />
-    )}
+    <Hero />
     <ProductGrid products={products} />
   </main>
   <Footer />
